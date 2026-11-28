@@ -167,8 +167,9 @@ export function LibraryView({
           <div>
             <strong>Despertando el servidor…</strong>
             <span>
-              La demo está en un alojamiento gratuito que se duerme tras un rato sin visitas. Tarda menos de un
-              minuto; la biblioteca aparecerá sola.
+              La demo está en un alojamiento gratuito que se duerme tras un rato sin visitas. Al volver, tiene
+              que arrancar de nuevo el motor de visión, que viaja con los partidos ya analizados, así que suele
+              tardar uno o dos minutos. Solo pasa en la primera visita tras la pausa; la biblioteca aparecerá sola.
             </span>
           </div>
         </div>
