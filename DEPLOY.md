@@ -22,7 +22,8 @@ apps/vision-ai/deploy-library/<uuid>/
   meta.json               # {"title": "...", "source": "upload", "createdAt": "..."}
 ```
 
-Ya hay dos preparados (Zverev vs Sinner y Shelton vs Alcaraz, con la telemetría de `benchmarks/`). Para añadir
+Ya hay tres preparados (Zverev vs Sinner y Shelton vs Alcaraz, con la telemetría de `benchmarks/`, y
+Eala vs Swiatek en Wimbledon, la prueba de estrés sobre hierba a 25 fps). Para añadir
 otro, copia su carpeta desde `apps/vision-ai/temp/matches/`, después de volver a analizarlo con el código actual
 si es antiguo.
 
