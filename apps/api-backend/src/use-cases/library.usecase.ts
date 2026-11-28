@@ -5,14 +5,25 @@ import { isVisionServiceResponse, VisionServiceError } from './process-match.use
 
 export interface LibraryDependencies {
   fetchImpl?: typeof fetch;
+  /** Cap on each call to the vision service (see VISION_LIBRARY_TIMEOUT_MS). */
+  timeoutMs?: number;
 }
+
+/**
+ * Library reads are small and fast once the vision service is up. On the free demo hosting a sleeping vision
+ * service can leave the request hanging while it wakes; answering 502 after this cap lets the web retry
+ * instead of waiting for minutes.
+ */
+export const VISION_LIBRARY_TIMEOUT_MS = 15_000;
 
 /** Reads the analyses the vision service already keeps on disk; nothing is recomputed. */
 export class LibraryUseCase {
   private readonly fetchImpl: typeof fetch;
+  private readonly timeoutMs: number;
 
-  constructor({ fetchImpl = fetch }: LibraryDependencies = {}) {
+  constructor({ fetchImpl = fetch, timeoutMs = VISION_LIBRARY_TIMEOUT_MS }: LibraryDependencies = {}) {
     this.fetchImpl = fetchImpl;
+    this.timeoutMs = timeoutMs;
   }
 
   async list(): Promise<LibraryMatchSummary[]> {
@@ -34,8 +45,11 @@ export class LibraryUseCase {
   private async requestJson(url: string, matchId?: string): Promise<unknown> {
     let response: Response;
     try {
-      response = await this.fetchImpl(url);
-    } catch {
+      response = await this.fetchImpl(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        throw new VisionServiceError('The Python vision service did not answer in time.');
+      }
       throw new VisionServiceError('Could not connect to the Python vision service.');
     }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, FolderOpen, LoaderCircle, Plus, RefreshCw, Search } from 'lucide-react'
 
 import { type LibrarySort, filterLibrary, librarySortLabels } from '../../lib/libraryFilter.ts'
-import { SLOW_LOAD_MS, shouldKeepWaking, wakeRetryDelay } from '../../lib/wakeRetry.ts'
+import { SLOW_LOAD_MS, WAKE_ATTEMPT_TIMEOUT_MS, shouldKeepWaking, wakeRetryDelay } from '../../lib/wakeRetry.ts'
 import { ApiError, type LibraryMatch, listLibraryMatches } from '../../services/api'
 import { AppNav } from '../layout/AppNav'
 import type { Theme } from '../layout/ThemeToggle'
@@ -56,7 +56,7 @@ export function LibraryView({
       : undefined
 
     const load = (attempt: number) => {
-      listLibraryMatches().then(
+      listLibraryMatches(waitForWake ? WAKE_ATTEMPT_TIMEOUT_MS : undefined).then(
         (result) => {
           if (!current) return
           setMatches(result)

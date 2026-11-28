@@ -213,8 +213,12 @@ export interface LibraryMatchResponse extends MatchTelemetryResponse {
   title: string
 }
 
-export async function listLibraryMatches(): Promise<LibraryMatch[]> {
-  return requestJson<LibraryMatch[]>('/api/v1/matches', { method: 'GET' })
+/** One attempt only: `timeoutMs` aborts a request that hangs while the demo wakes, so the caller can retry. */
+export async function listLibraryMatches(timeoutMs?: number): Promise<LibraryMatch[]> {
+  return requestJson<LibraryMatch[]>('/api/v1/matches', {
+    method: 'GET',
+    signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
+  })
 }
 
 export async function getLibraryMatch(matchId: string): Promise<LibraryMatchResponse> {

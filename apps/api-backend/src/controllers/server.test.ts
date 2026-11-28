@@ -5,6 +5,8 @@ import test from 'node:test';
 import { load as loadYaml } from 'js-yaml';
 
 import { buildApp } from './server.js';
+import { LibraryUseCase } from '../use-cases/library.usecase.js';
+import { VisionServiceError } from '../use-cases/process-match.usecase.js';
 
 const pythonFrames = [
   {
@@ -292,6 +294,21 @@ test('library endpoints map vision errors to 400, 404 and 502', async () => {
     await libraryApp.close();
     await offlineApp.close();
   }
+});
+
+test('library list answers 502 when the vision service hangs while waking', async () => {
+  // A fetch that never answers on its own, like a sleeping service on the free demo hosting.
+  const hanging: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+  const useCase = new LibraryUseCase({ fetchImpl: hanging, timeoutMs: 20 });
+
+  await assert.rejects(useCase.list(), (error: unknown) => {
+    assert.ok(error instanceof VisionServiceError);
+    assert.match(error.message, /did not answer in time/);
+    return true;
+  });
 });
 
 test('OpenAPI contract has no unresolved $ref', async () => {

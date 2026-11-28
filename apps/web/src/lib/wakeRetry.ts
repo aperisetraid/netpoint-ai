@@ -7,6 +7,12 @@
 
 /** How long to keep retrying before giving up; a cold start of both services can take a few minutes. */
 export const WAKE_WINDOW_MS = 240_000
+/**
+ * Cap on a single attempt. While a service wakes, a request can hang instead of failing; without a cap the
+ * retries above never start and the page waits forever. Longer than the API's own cap on the vision service,
+ * so a slow wake normally comes back as a 502 from the API rather than as a client timeout.
+ */
+export const WAKE_ATTEMPT_TIMEOUT_MS = 20_000
 /** A load still running after this long is probably a sleeping service: say so. */
 export const SLOW_LOAD_MS = 4_000
 const RETRY_DELAYS_MS = [2_000, 3_000, 5_000]
