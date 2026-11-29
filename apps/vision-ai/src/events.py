@@ -65,6 +65,9 @@ SPEED_SEGMENT_COUNT = 3
 SPEED_WINDOW_SECONDS = 0.25
 SPEED_MAX_SEGMENT_GAP_SECONDS = 0.12
 MAX_PLAUSIBLE_SPEED_KMH = 265
+# A flight leaving the racket that the ball is seen along for this long carries its own depth: it
+# beats the court projection, which badly underestimates a far player's stroke rising towards the camera.
+UNBOUNDED_FLIGHT_MIN_SECONDS = 0.5
 POINT_GAP_SECONDS = 4
 RALLY_BOUNCE_SECONDS = 1.5
 SERVE_BASELINE_TOLERANCE_METERS = 1
@@ -1465,6 +1468,20 @@ def _speed_to_next_bounce(
     return (speed, contact) if speed <= MAX_PLAUSIBLE_SPEED_KMH else None
 
 
+def unbounded_flight_speed_kmh(hit: dict, flight: Flight, samples: Sequence[BallSample]) -> float | None:
+    """Speed off the racket from a flight the ball was lost along before it landed, when it can be trusted.
+
+    Only for the far player: the camera sits behind the near baseline, so the court projection of a
+    far player's stroke, rising as it comes towards the camera, barely moves and reads a fraction of
+    the real speed, while the ball seen growing along the flight still pins its depth. A near player's
+    stroke runs away from the camera, where an unbounded flight is no better than the projection.
+    """
+    if hit["player"] != "far" or samples[-1].time - samples[0].time < UNBOUNDED_FLIGHT_MIN_SECONDS:
+        return None
+    speed = flight.speed_at(hit["timestamp_seconds"]) * 3.6
+    return speed if speed <= MAX_PLAUSIBLE_SPEED_KMH else None
+
+
 def build_events(
     frames: list[dict],
     image_width: int,
@@ -1575,6 +1592,18 @@ def build_events(
             if hit["ball"]["z"] is None:
                 hit["ball"] = {"x": contact[0], "y": contact[1], "z": contact[2]}
                 hit["confidence"] = CONFIDENCE_ONE_FLIGHT
+            continue
+        unbounded = next(
+            (
+                (flight, samples) for flight, samples, start, _ in flights
+                if start is not None and start.kind == "hit" and start.time == hit["timestamp_seconds"]
+            ),
+            None,
+        )
+        if unbounded is not None:
+            speed = unbounded_flight_speed_kmh(hit, *unbounded)
+            if speed is not None:
+                hit["speed_kmh"] = speed
 
     # Ground projections are replaced last: the 2D speed fallback above relies on them.
     for flight, samples, _, _ in flights:

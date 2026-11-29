@@ -1,5 +1,6 @@
 import math
 import unittest
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -14,9 +15,10 @@ from events import (
     detect_hits,
     detect_vanishing_strokes,
     estimate_ground_speed_kmh,
+    unbounded_flight_speed_kmh,
 )
 from homography import COURT_LENGTH_METERS, COURT_WIDTH_METERS
-from trajectory import GRAVITY, Contact, _simulate, collect_ball_samples, fit_flight, launch_velocity
+from trajectory import GRAVITY, Contact, Flight, _simulate, collect_ball_samples, fit_flight, launch_velocity
 
 
 IMAGE_SIZE = (1920, 1080)
@@ -332,6 +334,20 @@ class SyntheticRallyTests(unittest.TestCase):
 
     def test_reconstructs_a_noisy_rally_at_30_fps(self):
         self.check(SyntheticRally(fps=30, noise=0.8, seed=3), 0.5)
+
+    def test_a_far_stroke_lost_before_it_lands_takes_its_speed_from_the_flight(self):
+        # Wimbledon, frame 177: the court projection read a far backhand at 27 km/h.
+        launch = (-0.5, 8.5, 1.2, 32.9, -4.2, 5.2)
+        flight = Flight(7.08, 8.0, launch, 3.1)
+        seen = [SimpleNamespace(time=7.08 + index * 0.04) for index in range(18)]
+        far = {"player": "far", "timestamp_seconds": 7.08}
+
+        self.assertAlmostEqual(
+            unbounded_flight_speed_kmh(far, flight, seen), math.hypot(*launch[3:]) * 3.6, delta=0.1
+        )
+        # Not for a near stroke, which runs away from the camera, nor for a short glimpse of the ball.
+        self.assertIsNone(unbounded_flight_speed_kmh({**far, "player": "near"}, flight, seen))
+        self.assertIsNone(unbounded_flight_speed_kmh(far, flight, seen[:10]))
 
     def test_finds_a_bounce_hidden_in_frames_where_the_ball_was_not_seen(self):
         rally = SyntheticRally(fps=60)
