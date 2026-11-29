@@ -90,6 +90,24 @@ export function getLibraryThumbnailUrl(matchId: string): string {
   return `${visionBaseUrl}/library/matches/${encodeURIComponent(matchId)}/thumbnail`
 }
 
+/**
+ * Nudges the vision service awake straight from the browser. On the free demo hosting the API's own calls to
+ * a sleeping vision service fail at once without waking it, so retrying through the API alone can wait
+ * forever; a direct request from the browser does start it. The answer is opaque and ignored: only the wake
+ * matters. Resolves when the request settles, never rejects.
+ */
+export async function pingVisionService(timeoutMs: number): Promise<void> {
+  try {
+    await fetch(`${visionBaseUrl}/library/matches`, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch {
+    // Still asleep or unreachable: the next attempt pings again.
+  }
+}
+
 export function getMatchVideoUrl(matchId: string): string {
   return `${visionBaseUrl}/matches/${encodeURIComponent(matchId)}/video`
 }

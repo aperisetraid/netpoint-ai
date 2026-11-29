@@ -3,7 +3,7 @@ import { AlertTriangle, FolderOpen, LoaderCircle, Plus, RefreshCw, Search } from
 
 import { type LibrarySort, filterLibrary, librarySortLabels } from '../../lib/libraryFilter.ts'
 import { SLOW_LOAD_MS, WAKE_ATTEMPT_TIMEOUT_MS, shouldKeepWaking, wakeRetryDelay } from '../../lib/wakeRetry.ts'
-import { ApiError, type LibraryMatch, listLibraryMatches } from '../../services/api'
+import { ApiError, type LibraryMatch, listLibraryMatches, pingVisionService } from '../../services/api'
 import { AppNav } from '../layout/AppNav'
 import type { Theme } from '../layout/ThemeToggle'
 import { MatchCard } from './MatchCard'
@@ -55,7 +55,18 @@ export function LibraryView({
       ? window.setTimeout(() => setState((state) => (state === 'loading' ? 'waking' : state)), SLOW_LOAD_MS)
       : undefined
 
+    // The API cannot wake a sleeping vision service by itself: nudge it from the browser, one ping at a time.
+    let pinging = false
+    const wakeVision = () => {
+      if (pinging) return
+      pinging = true
+      void pingVisionService(WAKE_ATTEMPT_TIMEOUT_MS).finally(() => {
+        pinging = false
+      })
+    }
+
     const load = (attempt: number) => {
+      if (waitForWake) wakeVision()
       listLibraryMatches(waitForWake ? WAKE_ATTEMPT_TIMEOUT_MS : undefined).then(
         (result) => {
           if (!current) return
