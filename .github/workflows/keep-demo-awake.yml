@@ -4,14 +4,15 @@ name: Keep demo awake
 # visits. During working hours this visits both services every 10 minutes so the demo opens at once.
 # The vision service is visited directly: the API's own calls do not wake it.
 #
-# Hours are in UTC: 07:00-19:50 UTC is 08:00-20:50 in Spain in winter (CET); the services then stay
+# Hours are in UTC: 07:03-19:53 UTC is 08:03-20:53 in Spain in winter (CET); the services then stay
 # awake until about 21:00. In summer (CEST) the same window is one hour later in local time.
 # Budget: two services x ~13 h x ~22 weekdays = ~570 of the 750 free instance hours a month.
 #
 # To stop it, delete this file or disable the workflow in the Actions tab.
 on:
   schedule:
-    - cron: "*/10 7-19 * * 1-5"
+    # Minutes 3, 13, 23...: GitHub delays or drops scheduled runs at busy round minutes.
+    - cron: "3-59/10 7-19 * * 1-5"
   workflow_dispatch:
 
 permissions: {}
