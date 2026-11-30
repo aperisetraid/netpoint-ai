@@ -9,6 +9,10 @@ updates:
     groups:
       web-minor:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 breaks the web build (CI failed on the 6 -> 7 bump); migrate it deliberately.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /apps/api-backend
