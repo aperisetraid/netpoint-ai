@@ -4,7 +4,12 @@
 
 Trabajo Fin de Máster · Máster en Desarrollo con IA (BIG school) · Álvaro Peris Sempere
 
-**Demo en línea:** https://netpoint-web.onrender.com
+| Entregable | Enlace |
+|---|---|
+| Demo en línea | https://netpoint-web.onrender.com |
+| Presentación (slides) | [Google Slides](https://docs.google.com/presentation/d/1ho50HfXAxfxk0zRbid39tT417huIKISVpknla-ue2r0/edit?usp=sharing) |
+| Vídeo de presentación | [Google Drive](https://drive.google.com/file/d/1_vZRm0tzlc2b-3jAnUOcTOeOh4-gRsZW/view?usp=sharing) |
+| Código fuente | https://github.com/aperisetraid/netpoint-ai |
 
 > La demo está en un alojamiento gratuito que se duerme tras un rato sin visitas. Si al entrar ves
 > «Despertando el servidor…», espera unos segundos: la biblioteca aparece sola.
